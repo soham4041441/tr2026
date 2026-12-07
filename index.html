@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SOHAM // ARXIU 3D SNIFFER ESP32</title>
+  <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-black: #050507;
+      --surface: #0b0b0f;
+      --crimson: #ff1e38;
+      --crimson-deep: #9e0b1c;
+      --crimson-soft: rgba(255, 30, 56, 0.14);
+      --text: #f2e9eb;
+      --muted: #8c7a7e;
+      --border: rgba(255, 30, 56, 0.38);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background-color: var(--bg-black);
+      color: var(--text);
+      font-family: 'Share Tech Mono', monospace;
+      overflow-x: hidden;
+    }
+
+    #matrix-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      opacity: 0.42;
+      pointer-events: none;
+    }
+
+    .hero, .archive-section, footer {
+      position: relative;
+      z-index: 1;
+    }
+
+    .hero {
+      padding: 2rem 1.5rem 1.6rem;
+      text-align: center;
+      background: radial-gradient(circle at center, rgba(35, 6, 12, 0.45) 0%, rgba(5, 5, 7, 0.2) 100%);
+    }
+
+    .glitch-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: clamp(1.8rem, 4.5vw, 3.1rem);
+      font-weight: 800;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      background: linear-gradient(180deg, #ff4d63 20%, var(--crimson) 65%, var(--crimson-deep) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 14px rgba(255, 30, 56, 0.4));
+      margin-bottom: 0.5rem;
+    }
+
+    .subtitle {
+      font-size: 0.85rem;
+      letter-spacing: 2px;
+      color: var(--text);
+      opacity: 0.88;
+    }
+
+    .archive-section {
+      background: rgba(6, 6, 8, 0.96);
+      border-top: 1.5px solid var(--crimson);
+      padding: 2rem 1.5rem 3rem;
+    }
+
+    .cyber-frame {
+      max-width: 1520px;
+      width: 95%;
+      margin: 0 auto;
+      position: relative;
+      border: 1.5px solid var(--crimson);
+      background: var(--surface);
+      padding: 1.6rem;
+      box-shadow: 0 0 35px rgba(255, 30, 56, 0.14);
+    }
+
+    .viewer-grid {
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      gap: 1.6rem;
+      align-items: stretch;
+    }
+
+    @media (max-width: 900px) {
+      .viewer-grid {
+        grid-template-columns: 1fr;
+      }
+      .cyber-frame {
+        width: 98%;
+        padding: 1rem;
+      }
+      .model-box {
+        height: 55vh;
+        min-height: 360px;
+      }
+    }
+
+    .model-box {
+      border: 1px solid var(--border);
+      background: radial-gradient(circle at center, #262225 0%, #09080a 100%);
+      height: 68vh;
+      min-height: 580px;
+      position: relative;
+    }
+
+    model-viewer {
+      width: 100%;
+      height: 100%;
+      --poster-color: transparent;
+    }
+
+    .model-hud {
+      position: absolute;
+      top: 14px;
+      left: 16px;
+      font-size: 0.85rem;
+      font-weight: bold;
+      color: var(--crimson);
+      pointer-events: none;
+      background: rgba(5, 5, 7, 0.85);
+      padding: 5px 12px;
+      border-left: 3px solid var(--crimson);
+    }
+
+    .controls-hint {
+      position: absolute;
+      bottom: 12px;
+      left: 16px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    .side-panel {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 1.4rem;
+    }
+
+    .panel-title {
+      color: var(--crimson);
+      font-weight: bold;
+      font-size: 1rem;
+      margin-bottom: 0.9rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.4rem;
+    }
+
+    .piece-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+    }
+
+    .piece-btn {
+      background: #111014;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 1rem 1.15rem;
+      font-family: inherit;
+      font-size: 0.96rem;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.15s;
+      clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
+    }
+
+    .piece-btn:hover {
+      border-color: var(--crimson);
+      background: var(--crimson-soft);
+    }
+
+    .piece-btn.active {
+      border-color: var(--crimson);
+      background: rgba(255, 30, 56, 0.22);
+      color: #ffffff;
+      font-weight: bold;
+      box-shadow: inset 3px 0 0 var(--crimson);
+    }
+
+    .piece-desc {
+      border: 1px dashed var(--border);
+      background: #0e0d11;
+      padding: 1.1rem;
+      font-size: 0.88rem;
+      line-height: 1.6;
+      color: var(--text);
+    }
+
+    .piece-desc span {
+      color: var(--crimson);
+      font-weight: bold;
+      display: block;
+      margin-bottom: 0.4rem;
+      font-size: 0.94rem;
+    }
+
+    #ar-btn {
+      position: absolute;
+      bottom: 12px;
+      right: 14px;
+      background: #08070a;
+      color: var(--crimson);
+      border: 1px solid var(--crimson);
+      padding: 6px 13px;
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    footer {
+      text-align: center;
+      padding: 1.3rem;
+      font-size: 0.78rem;
+      color: var(--muted);
+      background: #050507;
+      border-top: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="matrix-canvas"></canvas>
+
+  <section class="hero">
+    <h1 class="glitch-title">MODELS SNIFFER 3D</h1>
+    <p class="subtitle">CARCASSA IMPRESA EN 3D &nbsp;|&nbsp; TREBALL DE RECERCA — SOHAM</p>
+  </section>
+
+  <section class="archive-section" id="visor">
+    <div class="cyber-frame">
+      <div class="viewer-grid">
+        <div class="model-box">
+          <div class="model-hud" id="hud-label">MODEL: CONJUNT.GLB</div>
+          <model-viewer
+            id="viewer"
+            src="models/conjunt.glb"
+            alt="Model 3D de l'Sniffer ESP32"
+            camera-controls
+            auto-rotate
+            auto-rotate-delay="1500"
+            rotation-per-second="16deg"
+            environment-image="legacy"
+            exposure="0.82"
+            shadow-intensity="1.5"
+            shadow-softness="0.65"
+            tone-mapping="neutral"
+            ar
+            ar-modes="webxr scene-viewer quick-look">
+            <button slot="ar-button" id="ar-btn">[ VEURE EN RA ]</button>
+          </model-viewer>
+          <div class="controls-hint">Arrossegar: girar · Roda: zoom · Clic dret: moure</div>
+        </div>
+
+        <div class="side-panel">
+          <div>
+            <div class="panel-title">SELECCIONA LA PEÇA //</div>
+            <div class="piece-list">
+              <button type="button" class="piece-btn active" id="btn-0" onclick="selectPiece(0)">
+                01. Conjunt Complet
+              </button>
+              <button type="button" class="piece-btn" id="btn-1" onclick="selectPiece(1)">
+                02. Xassís Base
+              </button>
+              <button type="button" class="piece-btn" id="btn-2" onclick="selectPiece(2)">
+                03. Tapa Superior
+              </button>
+            </div>
+          </div>
+
+          <div class="piece-desc" id="desc-box">
+            <span id="desc-title">&gt; CONJUNT COMPLET</span>
+            <p id="desc-text">carcasa final amb espai per a l'ESP32, pantalla TFT 1.8", mòdul microSD, joystick, bateria LiPo i interruptor.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    [ SOHAM DAS // Models 3D interactius — 2n BATXILLERAT ]
+  </footer>
+
+  <script>
+    const models = [
+      {
+        file: 'models/conjunt.glb',
+        hud: 'MODEL: CONJUNT.GLB',
+        title: '> CONJUNT COMPLET',
+        desc: 'Acoblament final tancat (~80 mm) amb allotjament per a l\'ESP32, pantalla TFT 1.8", mòdul microSD, joystick, bateria LiPo i interruptor.'
+      },
+      {
+        file: 'models/xassis.glb',
+        hud: 'MODEL: XASSIS.GLB',
+        title: '> XASSÍS BASE',
+        desc: 'Estructura principal impresa en PLA blanc mat amb suports interns per als mòduls de càrrega i SPI. Amb forats per connectar cables USB-C.'
+      },
+      {
+        file: 'models/tapa.glb',
+        hud: 'MODEL: TAPA.GLB',
+        title: '> TAPA SUPERIOR',
+        desc: 'Coberta de tancament amb marc retallat per a la pantalla TFT SPI d\'1.8" i accés al joystick.'
+      }
+    ];
+
+    function selectPiece(index) {
+      document.querySelectorAll('.piece-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('btn-' + index).classList.add('active');
+
+      const m = models[index];
+      document.getElementById('viewer').setAttribute('src', m.file);
+      document.getElementById('hud-label').textContent = m.hud;
+      document.getElementById('desc-title').textContent = m.title;
+      document.getElementById('desc-text').textContent = m.desc;
+    }
+
+    const canvas = document.getElementById('matrix-canvas');
+    const ctx = canvas.getContext('2d');
+    const chars = '01';
+    const fontSize = 20;
+    let columns = 0;
+    let drops = [];
+
+    function initMatrix() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      columns = Math.floor(canvas.width / fontSize);
+      drops = Array(columns).fill(1);
+    }
+
+    function drawMatrix() {
+      ctx.fillStyle = 'rgba(5, 5, 7, 0.12)';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = '#ff1e38';
+      ctx.shadowColor = 'rgba(255, 30, 56, 0.8)';
+      ctx.shadowBlur = 8;
+      ctx.font = 'bold ' + fontSize + 'px "Share Tech Mono", monospace';
+
+      for (let i = 0; i < drops.length; i++) {
+        const text = chars[Math.floor(Math.random() * chars.length)];
+        ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+        if (drops[i] * fontSize > canvas.height && Math.random() > 0.965) {
+          drops[i] = 0;
+        }
+        drops[i]++;
+      }
+      ctx.shadowBlur = 0;
+    }
+
+    initMatrix();
+    setInterval(drawMatrix, 42);
+    window.addEventListener('resize', initMatrix);
+  </script>
+
+</body>
+</html>
